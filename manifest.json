@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "WD R2 Explorer",
+  "version": "1.0.0",
+  "description": "File explorer for Cloudflare R2 buckets",
+  "permissions": [
+    "storage",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "https://*.r2.cloudflarestorage.com/*",
+    "https://*.cloudflare.com/*"
+  ],
+  "action": {
+    "default_title": "Open WD R2 Explorer"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "options_page": "options.html"
+}
