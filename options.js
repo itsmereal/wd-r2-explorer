@@ -12,6 +12,7 @@ class OptionsController {
     this.bindEvents();
     this.loadTheme();
     this.loadBuckets();
+    this.loadWorkerSettings();
   }
 
   initElements() {
@@ -43,6 +44,11 @@ class OptionsController {
     this.closeDeleteModal = document.getElementById('closeDeleteModal');
     this.cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
     this.confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+    // Worker settings
+    this.workerUrl = document.getElementById('workerUrl');
+    this.workerToken = document.getElementById('workerToken');
+    this.saveWorkerSettingsBtn = document.getElementById('saveWorkerSettings');
   }
 
   bindEvents() {
@@ -78,6 +84,9 @@ class OptionsController {
         if (e.key === 'Escape') this.hideModal();
       });
     });
+
+    // Worker settings
+    this.saveWorkerSettingsBtn.addEventListener('click', () => this.saveWorkerSettings());
   }
 
   async loadBuckets() {
@@ -420,6 +429,33 @@ class OptionsController {
     await new Promise(resolve => {
       chrome.storage.local.set({ theme: newTheme }, resolve);
     });
+  }
+
+  async loadWorkerSettings() {
+    const result = await new Promise(resolve => {
+      chrome.storage.local.get(['workerUrl', 'workerToken'], resolve);
+    });
+    this.workerUrl.value = result.workerUrl || '';
+    this.workerToken.value = result.workerToken || '';
+  }
+
+  async saveWorkerSettings() {
+    const workerUrl = this.workerUrl.value.trim();
+    const workerToken = this.workerToken.value.trim();
+
+    await new Promise(resolve => {
+      chrome.storage.local.set({ workerUrl, workerToken }, resolve);
+    });
+
+    // Show feedback
+    const btn = this.saveWorkerSettingsBtn;
+    const originalText = btn.textContent;
+    btn.textContent = 'Saved!';
+    btn.disabled = true;
+    setTimeout(() => {
+      btn.textContent = originalText;
+      btn.disabled = false;
+    }, 1500);
   }
 }
 

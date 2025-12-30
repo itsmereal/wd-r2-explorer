@@ -412,6 +412,10 @@
       display: none !important;
     }
 
+    .worker-settings {
+      padding: 16px;
+    }
+
     /* Theme Toggle */
     .header-actions {
       margin-left: auto;
@@ -517,6 +521,38 @@
           <li>Select the bucket(s) to grant access to</li>
           <li>Copy the Access Key ID and Secret Access Key</li>
         </ol>
+      </div>
+    </div>
+
+    <!-- Worker Settings -->
+    <div class="section-header" style="margin-top: 32px;">
+      <span class="section-title">URL Import Worker (Optional)</span>
+    </div>
+
+    <div class="card">
+      <div class="worker-settings">
+        <div class="form-group" style="margin: 0;">
+          <label class="form-label" for="workerUrl">Worker URL</label>
+          <input type="text" class="form-input" id="workerUrl" placeholder="https://r2-url-import.your-account.workers.dev">
+          <p class="form-hint">Deploy the included Worker to enable server-side URL imports (faster, no download to browser)</p>
+        </div>
+        <div class="form-group" style="margin-top: 12px; margin-bottom: 0;">
+          <label class="form-label" for="workerToken">Auth Token (Optional)</label>
+          <input type="password" class="form-input" id="workerToken" placeholder="Secret token if configured in Worker">
+        </div>
+        <button class="btn btn-secondary" id="saveWorkerSettings" style="margin-top: 16px;">Save Worker Settings</button>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <h3 class="info-box-title">Setting up the URL Import Worker</h3>
+      <div class="info-box-text">
+        <ol>
+          <li>Navigate to the <code>worker/</code> folder</li>
+          <li>Run <code>npm run setup</code></li>
+          <li>Copy the Worker URL and Auth Token shown at the end</li>
+        </ol>
+        <p style="margin-top: 8px;">The setup script handles everything automatically: installs dependencies, generates a secure token, and deploys the Worker.</p>
       </div>
     </div>
   </div>

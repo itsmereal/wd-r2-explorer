@@ -84,6 +84,12 @@
             <line x1="12" y1="3" x2="12" y2="15"></line>
           </svg>
         </button>
+        <button class="btn-icon" id="importUrlBtn" title="Import from URL">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+        </button>
       </div>
     </div>
 
@@ -224,6 +230,46 @@
       <div class="modal-footer">
         <button class="btn-secondary" id="deleteModalCancel">Cancel</button>
         <button class="btn-danger" id="deleteModalConfirm">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import from URL Modal -->
+  <div class="modal-overlay" id="importUrlModalOverlay" style="display: none;">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3>Import from URL</h3>
+        <button class="btn-icon" id="closeImportUrlModal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Source URL</label>
+          <input type="text" class="modal-input" id="importUrlInput" placeholder="https://example.com/file.zip">
+          <p class="form-hint">Enter the public URL of the file to import</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Save as (optional)</label>
+          <input type="text" class="modal-input" id="importFileNameInput" placeholder="Leave empty to use original filename">
+          <p class="form-hint">Custom filename for the imported file</p>
+        </div>
+        <div class="import-status" id="importStatus" style="display: none;">
+          <div class="import-status-icon">
+            <div class="spinner-small"></div>
+          </div>
+          <div class="import-status-text">
+            <span id="importStatusText">Downloading...</span>
+            <span id="importStatusSize"></span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="importUrlCancel">Cancel</button>
+        <button class="btn-primary" id="importUrlConfirm">Import</button>
       </div>
     </div>
   </div>

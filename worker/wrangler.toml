@@ -1,0 +1,16 @@
+name = "r2-url-import"
+main = "src/index.js"
+compatibility_date = "2024-01-01"
+
+# No R2 bucket bindings needed - credentials are passed from the extension
+
+[vars]
+# Comma-separated list of allowed origins for CORS
+# Use "*" for development, or restrict to your extension:
+# ALLOWED_ORIGINS = "chrome-extension://your-extension-id"
+ALLOWED_ORIGINS = "*"
+
+# SECURITY: Set a secret token to protect the endpoint
+# Without this, anyone who knows your Worker URL can use it
+# Generate a random token: openssl rand -hex 32
+AUTH_TOKEN = ""

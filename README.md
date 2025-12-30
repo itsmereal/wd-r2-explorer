@@ -9,6 +9,7 @@ A Chrome extension for browsing and managing Cloudflare R2 bucket files directly
 - Browse files and folders in your R2 buckets
 - Upload files (drag & drop supported)
 - Download files
+- Import files from URL directly to R2
 - Create folders
 - Rename and delete files/folders
 - Copy public URLs
@@ -61,6 +62,20 @@ A Chrome extension for browsing and managing Cloudflare R2 bucket files directly
 - Click the upload button in the toolbar, or
 - Drag and drop files directly into the side panel
 
+### Import from URL
+
+Download files from any public URL directly to your R2 bucket:
+
+1. Click the link icon in the toolbar
+2. Enter the source URL
+3. Optionally specify a custom filename
+4. Click "Import"
+
+**Two import methods are available:**
+
+- **Browser-based** (default): Downloads the file to your browser, then uploads to R2. Works without additional setup but uses more bandwidth.
+- **Worker-based** (recommended): Streams directly from source to R2 server-side. Faster and more efficient for large files. Requires deploying the included Cloudflare Worker.
+
 ### File Actions
 
 Right-click on any file or folder to:
@@ -91,12 +106,70 @@ This extension requires the following permissions:
 - `storage` - Save bucket configurations and preferences locally
 - `sidePanel` - Display the file explorer in Chrome's side panel
 - Host permissions for `*.r2.cloudflarestorage.com` - Connect to R2 API
+- Host permissions for `http://*/*` and `https://*/*` - Import files from external URLs
 
 ## Privacy
 
 - All credentials are stored locally in your browser using Chrome's storage API
 - No data is sent to any third-party servers
 - The extension only communicates with Cloudflare R2 endpoints
+
+## URL Import Worker Setup (Optional)
+
+For faster, more efficient URL imports, deploy the included Cloudflare Worker. The Worker receives R2 credentials from the extension, so you only need to deploy it once - it works with any bucket on any computer.
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) installed
+- Cloudflare account
+
+### Quick Setup
+
+Run the setup script - it handles everything automatically:
+
+```bash
+cd worker
+npm run setup
+```
+
+The script will:
+1. Install dependencies
+2. Log you into Cloudflare (if needed)
+3. Generate a secure auth token
+4. Deploy the Worker
+5. Display the Worker URL and Auth Token to copy into the extension
+
+### Manual Setup
+
+If you prefer to set up manually:
+
+1. Navigate to the worker directory:
+   ```bash
+   cd worker
+   npm install
+   ```
+
+2. Login to Cloudflare:
+   ```bash
+   wrangler login
+   ```
+
+3. (Optional) Generate and set an auth token in `wrangler.toml`:
+   ```bash
+   # Generate token
+   openssl rand -hex 32
+   ```
+   ```toml
+   [vars]
+   AUTH_TOKEN = "your-generated-token"
+   ```
+
+4. Deploy the Worker:
+   ```bash
+   npm run deploy
+   ```
+
+5. Copy the Worker URL and Auth Token into the extension settings
 
 ## Development
 
@@ -112,7 +185,11 @@ wd-r2-explorer/
 ├── r2-client.js         # R2 API client with AWS Sig V4
 ├── options.html         # Settings page
 ├── options.js           # Settings controller
-└── icons/               # Extension icons
+├── icons/               # Extension icons
+└── worker/              # Cloudflare Worker for URL imports
+    ├── src/index.js     # Worker code
+    ├── wrangler.toml    # Worker configuration
+    └── package.json     # Worker dependencies
 ```
 
 ### Building Icons

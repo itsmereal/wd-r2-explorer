@@ -76,6 +76,18 @@ class R2Explorer {
     this.deleteModalConfirm = document.getElementById('deleteModalConfirm');
     this.deleteModalCancel = document.getElementById('deleteModalCancel');
     this.closeDeleteModal = document.getElementById('closeDeleteModal');
+
+    // Import URL modal
+    this.importUrlBtn = document.getElementById('importUrlBtn');
+    this.importUrlModalOverlay = document.getElementById('importUrlModalOverlay');
+    this.importUrlInput = document.getElementById('importUrlInput');
+    this.importFileNameInput = document.getElementById('importFileNameInput');
+    this.importStatus = document.getElementById('importStatus');
+    this.importStatusText = document.getElementById('importStatusText');
+    this.importStatusSize = document.getElementById('importStatusSize');
+    this.importUrlConfirm = document.getElementById('importUrlConfirm');
+    this.importUrlCancel = document.getElementById('importUrlCancel');
+    this.closeImportUrlModal = document.getElementById('closeImportUrlModal');
   }
 
   bindEvents() {
@@ -124,6 +136,19 @@ class R2Explorer {
     this.deleteModalCancel.addEventListener('click', () => this.hideDeleteModal());
     this.deleteModalOverlay.addEventListener('click', (e) => {
       if (e.target === this.deleteModalOverlay) this.hideDeleteModal();
+    });
+
+    // Import URL modal events
+    this.importUrlBtn.addEventListener('click', () => this.showImportUrlModal());
+    this.closeImportUrlModal.addEventListener('click', () => this.hideImportUrlModal());
+    this.importUrlCancel.addEventListener('click', () => this.hideImportUrlModal());
+    this.importUrlModalOverlay.addEventListener('click', (e) => {
+      if (e.target === this.importUrlModalOverlay) this.hideImportUrlModal();
+    });
+    this.importUrlConfirm.addEventListener('click', () => this.importFromUrl());
+    this.importUrlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') this.importFromUrl();
+      if (e.key === 'Escape') this.hideImportUrlModal();
     });
 
     // Context menu - close on click outside
@@ -573,6 +598,168 @@ class R2Explorer {
     this.deleteModalOverlay.style.display = 'none';
   }
 
+  showImportUrlModal() {
+    if (!this.client.isConfigured()) {
+      this.showToast('Please configure R2 credentials first', 'error');
+      return;
+    }
+    this.importUrlInput.value = '';
+    this.importFileNameInput.value = '';
+    this.importStatus.style.display = 'none';
+    this.importStatus.className = 'import-status';
+    this.importUrlConfirm.disabled = false;
+    this.importUrlModalOverlay.style.display = 'flex';
+    this.importUrlInput.focus();
+  }
+
+  hideImportUrlModal() {
+    this.importUrlModalOverlay.style.display = 'none';
+  }
+
+  async importFromUrl() {
+    const url = this.importUrlInput.value.trim();
+    if (!url) {
+      this.showToast('Please enter a URL', 'error');
+      return;
+    }
+
+    // Validate URL
+    try {
+      new URL(url);
+    } catch {
+      this.showToast('Please enter a valid URL', 'error');
+      return;
+    }
+
+    // Get filename from URL or custom input
+    let filename = this.importFileNameInput.value.trim();
+    if (!filename) {
+      try {
+        const urlObj = new URL(url);
+        filename = decodeURIComponent(urlObj.pathname.split('/').pop() || 'downloaded-file');
+      } catch {
+        filename = 'downloaded-file';
+      }
+    }
+
+    // Show progress
+    this.importStatus.style.display = 'flex';
+    this.importStatus.className = 'import-status';
+    this.importStatusText.textContent = 'Starting import...';
+    this.importStatusSize.textContent = '';
+    this.importUrlConfirm.disabled = true;
+
+    try {
+      // Check if Worker is configured
+      const workerSettings = await new Promise(resolve => {
+        chrome.storage.local.get(['workerUrl', 'workerToken'], resolve);
+      });
+
+      const destinationKey = this.currentPath + filename;
+
+      if (workerSettings.workerUrl) {
+        // Use Worker for server-side import
+        await this.importViaWorker(url, destinationKey, workerSettings);
+      } else {
+        // Fallback to browser-based import
+        await this.importViaBrowser(url, filename, destinationKey);
+      }
+
+      // Success
+      this.importStatus.className = 'import-status success';
+      this.importStatusText.textContent = 'Import complete!';
+
+      this.showToast(`Imported "${filename}" successfully`, 'success');
+
+      // Close modal after delay and refresh
+      setTimeout(() => {
+        this.hideImportUrlModal();
+        this.loadDirectory();
+      }, 1500);
+
+    } catch (error) {
+      console.error('Import failed:', error);
+      this.importStatus.className = 'import-status error';
+      this.importStatusText.textContent = 'Import failed';
+      this.importStatusSize.textContent = error.message;
+      this.importUrlConfirm.disabled = false;
+      this.showToast('Failed to import: ' + error.message, 'error');
+    }
+  }
+
+  async importViaWorker(sourceUrl, destinationKey, workerSettings) {
+    this.importStatusText.textContent = 'Importing via Worker...';
+    this.importStatusSize.textContent = 'Server-side transfer';
+
+    const headers = {
+      'Content-Type': 'application/json'
+    };
+
+    if (workerSettings.workerToken) {
+      headers['Authorization'] = `Bearer ${workerSettings.workerToken}`;
+    }
+
+    const response = await fetch(workerSettings.workerUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        sourceUrl,
+        destinationKey,
+        // R2 credentials for the Worker to use
+        accountId: this.client.accountId,
+        accessKeyId: this.client.accessKeyId,
+        secretAccessKey: this.client.secretAccessKey,
+        bucketName: this.client.bucketName
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.error) {
+      throw new Error(result.error || `Worker error: HTTP ${response.status}`);
+    }
+
+    if (result.size) {
+      this.importStatusSize.textContent = this.formatSize(result.size);
+    }
+  }
+
+  async importViaBrowser(url, filename, destinationKey) {
+    // Fetch the file from URL via background script (to bypass CORS)
+    this.importStatusText.textContent = 'Fetching file...';
+    this.importStatusSize.textContent = 'Browser download';
+
+    const result = await new Promise((resolve) => {
+      chrome.runtime.sendMessage({ action: 'fetchUrl', url }, resolve);
+    });
+
+    if (result.error) {
+      throw new Error(result.error);
+    }
+
+    const contentType = result.contentType;
+    this.importStatusSize.textContent = this.formatSize(result.size);
+
+    this.importStatusText.textContent = 'Processing...';
+
+    // Convert base64 back to blob
+    const binaryString = atob(result.data);
+    const bytes = new Uint8Array(binaryString.length);
+    for (let i = 0; i < binaryString.length; i++) {
+      bytes[i] = binaryString.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: contentType });
+
+    // Create a File object
+    const file = new File([blob], filename, { type: contentType });
+
+    // Upload to R2
+    this.importStatusText.textContent = 'Uploading to R2...';
+    await this.client.uploadFile(destinationKey, file, (progress) => {
+      this.importStatusText.textContent = `Uploading... ${Math.round(progress * 100)}%`;
+    });
+  }
+
   async deleteItem(item) {
     try {
       if (item.type === 'folder') {
@@ -769,6 +956,7 @@ class R2Explorer {
       this.hideContextMenu();
       this.hideModal();
       this.hideDeleteModal();
+      this.hideImportUrlModal();
       this.selectedItem = null;
       this.fileList.querySelectorAll('.file-item.selected').forEach(el => {
         el.classList.remove('selected');

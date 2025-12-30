@@ -9,7 +9,9 @@
   ],
   "host_permissions": [
     "https://*.r2.cloudflarestorage.com/*",
-    "https://*.cloudflare.com/*"
+    "https://*.cloudflare.com/*",
+    "https://*/*",
+    "http://*/*"
   ],
   "action": {
     "default_title": "Open WD R2 Explorer"

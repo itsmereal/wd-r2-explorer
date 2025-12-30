@@ -717,6 +717,101 @@ body {
   border-top: 1px solid var(--border-color);
 }
 
+/* Wide Modal */
+.modal-wide {
+  max-width: 400px;
+}
+
+/* Form Elements in Modal */
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group:last-of-type {
+  margin-bottom: 0;
+}
+
+.form-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.form-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* Import Status */
+.import-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-md);
+  margin-top: 16px;
+}
+
+.import-status-icon {
+  flex-shrink: 0;
+}
+
+.import-status-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  min-width: 0;
+}
+
+#importStatusText {
+  color: var(--text-primary);
+}
+
+#importStatusSize {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.spinner-small {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border-color);
+  border-top-color: var(--accent-color);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.import-status.success .spinner-small {
+  display: none;
+}
+
+.import-status.success::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: var(--success-color);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.import-status.error .spinner-small {
+  display: none;
+}
+
+.import-status.error::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: var(--danger-color);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
