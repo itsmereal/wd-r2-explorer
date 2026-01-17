@@ -101,6 +101,11 @@
       color: var(--text-primary);
     }
 
+    .section-actions {
+      display: flex;
+      gap: 8px;
+    }
+
     .card {
       background: var(--bg-secondary);
       border: 1px solid var(--border-color);
@@ -326,6 +331,12 @@
       background: var(--bg-hover);
     }
 
+    textarea.form-input {
+      min-height: 200px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+
     .form-hint {
       font-size: 12px;
       color: var(--text-muted);
@@ -491,13 +502,31 @@
 
     <div class="section-header">
       <span class="section-title">Buckets</span>
-      <button class="btn btn-primary" id="addBucketBtn">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="12" y1="5" x2="12" y2="19"></line>
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
-        Add Bucket
-      </button>
+      <div class="section-actions">
+        <button class="btn btn-secondary" id="importBtn" title="Import Settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Import
+        </button>
+        <button class="btn btn-secondary" id="exportBtn" title="Export Settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Export
+        </button>
+        <button class="btn btn-primary" id="addBucketBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Add Bucket
+        </button>
+      </div>
     </div>
 
     <div class="card" id="bucketList">
@@ -633,6 +662,33 @@
       <div class="modal-footer">
         <button class="btn btn-secondary" id="cancelDeleteBtn">Cancel</button>
         <button class="btn btn-primary" style="background: var(--danger-color);" id="confirmDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export/Import Modal -->
+  <div class="modal-overlay hidden" id="exportImportModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="exportImportTitle">Export Settings</h3>
+        <button class="btn-icon" id="closeExportImportModal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="exportImportData">Configuration JSON</label>
+          <textarea class="form-input" id="exportImportData" placeholder="Paste your configuration JSON here..."></textarea>
+          <p class="form-hint" id="exportImportHint">Copy this JSON to transfer your settings to another browser or computer.</p>
+        </div>
+        <div class="status-message" id="exportImportStatus"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="copyExportBtn">Copy to Clipboard</button>
+        <button class="btn btn-primary hidden" id="confirmImportBtn">Import Settings</button>
       </div>
     </div>
   </div>

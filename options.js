@@ -49,6 +49,18 @@ class OptionsController {
     this.workerUrl = document.getElementById('workerUrl');
     this.workerToken = document.getElementById('workerToken');
     this.saveWorkerSettingsBtn = document.getElementById('saveWorkerSettings');
+
+    // Export/Import
+    this.exportBtn = document.getElementById('exportBtn');
+    this.importBtn = document.getElementById('importBtn');
+    this.exportImportModal = document.getElementById('exportImportModal');
+    this.exportImportTitle = document.getElementById('exportImportTitle');
+    this.exportImportData = document.getElementById('exportImportData');
+    this.exportImportHint = document.getElementById('exportImportHint');
+    this.exportImportStatus = document.getElementById('exportImportStatus');
+    this.closeExportImportModal = document.getElementById('closeExportImportModal');
+    this.copyExportBtn = document.getElementById('copyExportBtn');
+    this.confirmImportBtn = document.getElementById('confirmImportBtn');
   }
 
   bindEvents() {
@@ -87,6 +99,16 @@ class OptionsController {
 
     // Worker settings
     this.saveWorkerSettingsBtn.addEventListener('click', () => this.saveWorkerSettings());
+
+    // Export/Import
+    this.exportBtn.addEventListener('click', () => this.showExportModal());
+    this.importBtn.addEventListener('click', () => this.showImportModal());
+    this.closeExportImportModal.addEventListener('click', () => this.hideExportImportModal());
+    this.exportImportModal.addEventListener('click', (e) => {
+      if (e.target === this.exportImportModal) this.hideExportImportModal();
+    });
+    this.copyExportBtn.addEventListener('click', () => this.copyToClipboard());
+    this.confirmImportBtn.addEventListener('click', () => this.confirmImport());
   }
 
   async loadBuckets() {
@@ -456,6 +478,133 @@ class OptionsController {
       btn.textContent = originalText;
       btn.disabled = false;
     }, 1500);
+  }
+
+  async showExportModal() {
+    this.exportImportTitle.textContent = 'Export Settings';
+    this.exportImportHint.textContent = 'Copy this JSON to transfer your settings to another browser or computer.';
+    this.copyExportBtn.classList.remove('hidden');
+    this.confirmImportBtn.classList.add('hidden');
+    this.exportImportData.readOnly = true;
+    this.clearExportImportStatus();
+
+    // Get all settings
+    const result = await new Promise(resolve => {
+      chrome.storage.local.get(['buckets', 'workerUrl', 'workerToken'], resolve);
+    });
+
+    const exportData = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      buckets: result.buckets || [],
+      workerUrl: result.workerUrl || '',
+      workerToken: result.workerToken || ''
+    };
+
+    this.exportImportData.value = JSON.stringify(exportData, null, 2);
+    this.exportImportModal.classList.remove('hidden');
+    this.exportImportData.focus();
+    this.exportImportData.select();
+  }
+
+  showImportModal() {
+    this.exportImportTitle.textContent = 'Import Settings';
+    this.exportImportHint.textContent = 'Paste your configuration JSON below. This will replace your current settings.';
+    this.copyExportBtn.classList.add('hidden');
+    this.confirmImportBtn.classList.remove('hidden');
+    this.exportImportData.readOnly = false;
+    this.exportImportData.value = '';
+    this.clearExportImportStatus();
+
+    this.exportImportModal.classList.remove('hidden');
+    this.exportImportData.focus();
+  }
+
+  hideExportImportModal() {
+    this.exportImportModal.classList.add('hidden');
+  }
+
+  async copyToClipboard() {
+    try {
+      await navigator.clipboard.writeText(this.exportImportData.value);
+      this.showExportImportStatus('Copied to clipboard!', 'success');
+    } catch (error) {
+      this.showExportImportStatus('Failed to copy: ' + error.message, 'error');
+    }
+  }
+
+  async confirmImport() {
+    const jsonText = this.exportImportData.value.trim();
+
+    if (!jsonText) {
+      this.showExportImportStatus('Please paste your configuration JSON', 'error');
+      return;
+    }
+
+    let importData;
+    try {
+      importData = JSON.parse(jsonText);
+    } catch (error) {
+      this.showExportImportStatus('Invalid JSON format', 'error');
+      return;
+    }
+
+    // Validate structure
+    if (!importData.buckets || !Array.isArray(importData.buckets)) {
+      this.showExportImportStatus('Invalid configuration: missing buckets array', 'error');
+      return;
+    }
+
+    // Validate each bucket has required fields
+    for (const bucket of importData.buckets) {
+      if (!bucket.accountId || !bucket.bucketName || !bucket.accessKeyId || !bucket.secretAccessKey) {
+        this.showExportImportStatus('Invalid bucket configuration: missing required fields', 'error');
+        return;
+      }
+      // Ensure each bucket has an ID
+      if (!bucket.id) {
+        bucket.id = 'bucket-' + Date.now() + '-' + Math.random().toString(36).substring(2, 11);
+      }
+    }
+
+    // Save imported settings
+    const saveData = {
+      buckets: importData.buckets
+    };
+
+    if (importData.workerUrl) {
+      saveData.workerUrl = importData.workerUrl;
+      this.workerUrl.value = importData.workerUrl;
+    }
+
+    if (importData.workerToken) {
+      saveData.workerToken = importData.workerToken;
+      this.workerToken.value = importData.workerToken;
+    }
+
+    await new Promise(resolve => {
+      chrome.storage.local.set(saveData, resolve);
+    });
+
+    this.buckets = importData.buckets;
+    this.renderBucketList();
+
+    this.showExportImportStatus(`Imported ${importData.buckets.length} bucket(s) successfully!`, 'success');
+
+    // Close modal after delay
+    setTimeout(() => {
+      this.hideExportImportModal();
+    }, 1500);
+  }
+
+  showExportImportStatus(message, type) {
+    this.exportImportStatus.textContent = message;
+    this.exportImportStatus.className = `status-message ${type}`;
+  }
+
+  clearExportImportStatus() {
+    this.exportImportStatus.className = 'status-message';
+    this.exportImportStatus.textContent = '';
   }
 }
 
